@@ -134,6 +134,7 @@ services:
       REDIS_SERVER_HOST: redis
       DATABASE_URL: "${DATABASE_URL}"
       DEPLOYMENT_TYPE: selfhosted
+      AFFINE_BACKEND_RUNTIME_CONFIG_PATH: /root/.affine/config/config.json
       AFFINE_INDEXER_ENABLED: "false"
       MAILER_HOST: smtp-relay
       MAILER_PORT: "25"
