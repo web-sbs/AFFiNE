@@ -1,58 +1,6 @@
 name: affine
 
 services:
-  affine_config:
-    image: alpine:3.22
-    restart: "no"
-    environment:
-      WEB_URL: "${WEB_URL}"
-    volumes:
-      - affine_config:/config
-    command:
-      - /bin/sh
-      - -c
-      - |
-        set -eu
-
-        if [ -z "$${WEB_URL}" ]; then
-          echo "WEB_URL is required" >&2
-          exit 1
-        fi
-
-        case "$${WEB_URL}" in
-          http://*|https://*)
-            ;;
-          *)
-            echo "WEB_URL must begin with http:// or https://" >&2
-            exit 1
-            ;;
-        esac
-
-        cat > /config/config.json <<EOF
-        {
-          "\$schema": "https://github.com/toeverything/affine/releases/latest/download/config.schema.json",
-          "deployment": {
-            "type": "selfhosted"
-          },
-          "server": {
-            "name": "SBS Infrastructure Knowledge Base",
-            "externalUrl": "$${WEB_URL}"
-          },
-          "copilot": {
-            "enabled": true,
-            "byok": {
-              "enabled": true,
-              "allowCustomEndpoint": true,
-              "allowPrivateEndpoint": false
-            }
-          }
-        }
-        EOF
-
-        chmod 600 /config/config.json
-    networks:
-      - affine
-
   redis:
     image: redis:7-alpine
     restart: unless-stopped
@@ -118,10 +66,11 @@ services:
       AFFINE_INDEXER_ENABLED: "false"
     volumes:
       - affine_storage:/root/.affine/storage
-      - affine_config:/root/.affine/config
+    configs:
+      - source: affine_config
+        target: /root/.affine/config/config.json
+        mode: 0444
     depends_on:
-      affine_config:
-        condition: service_completed_successfully
       redis:
         condition: service_healthy
     networks:
@@ -144,10 +93,11 @@ services:
       MAILER_SECURE: "false"
     volumes:
       - affine_storage:/root/.affine/storage
-      - affine_config:/root/.affine/config
+    configs:
+      - source: affine_config
+        target: /root/.affine/config/config.json
+        mode: 0444
     depends_on:
-      affine_config:
-        condition: service_completed_successfully
       redis:
         condition: service_healthy
       smtp-relay:
@@ -179,11 +129,31 @@ services:
     networks:
       - affine
 
+configs:
+  affine_config:
+    content: |
+      {
+        "$$schema": "https://github.com/toeverything/affine/releases/latest/download/config.schema.json",
+        "deployment": {
+          "type": "selfhosted"
+        },
+        "server": {
+          "name": "SBS Infrastructure Knowledge Base",
+          "externalUrl": "${WEB_URL}"
+        },
+        "copilot": {
+          "enabled": true,
+          "byok": {
+            "enabled": true,
+            "allowCustomEndpoint": true,
+            "allowPrivateEndpoint": false
+          }
+        }
+      }
+
 volumes:
   affine_storage:
     name: affine_storage
-  affine_config:
-    name: affine_config
   affine_redis:
     name: affine_redis
   affine_smtp_relay_logs:
