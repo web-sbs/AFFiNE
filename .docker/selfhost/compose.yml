@@ -62,12 +62,7 @@ services:
     volumes:
       - affine_redis:/data
     healthcheck:
-      test:
-        - CMD
-        - redis-cli
-        - --raw
-        - incr
-        - ping
+      test: ["CMD", "redis-cli", "--raw", "incr", "ping"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -92,9 +87,7 @@ services:
     security_opt:
       - no-new-privileges:true
     healthcheck:
-      test:
-        - CMD-SHELL
-        - python healthcheck.py
+      test: ["CMD-SHELL", "python healthcheck.py"]
       interval: 30s
       timeout: 10s
       retries: 3
@@ -128,8 +121,8 @@ services:
   affine:
     image: ghcr.io/toeverything/affine:stable
     restart: unless-stopped
-    ports:
-      - "3010:3010"
+    expose:
+      - "3010"
     environment:
       REDIS_SERVER_HOST: redis
       DATABASE_URL: "${DATABASE_URL}"
@@ -175,7 +168,9 @@ services:
       retries: 5
       start_period: 60s
     networks:
-      - affine
+      sbs_internal:
+        ipv4_address: "${IP_ADDRESS}"
+      affine: {}
 
 volumes:
   affine_storage:
@@ -191,3 +186,13 @@ networks:
   affine:
     name: affine
     driver: bridge
+
+  sbs_internal:
+    name: "${DOCKER_NETWORK}"
+    driver: macvlan
+    driver_opts:
+      parent: eth0
+    ipam:
+      config:
+        - subnet: "${SUBNET}"
+          gateway: "${GATEWAY}"
