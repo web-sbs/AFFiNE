@@ -70,6 +70,27 @@ services:
     networks:
       - affine
 
+  indexer:
+    image: manticoresearch/manticore:10.1.0
+    restart: unless-stopped
+    volumes:
+      - affine_manticore:/var/lib/manticore
+    ulimits:
+      nproc: 65535
+      nofile:
+        soft: 65535
+        hard: 65535
+      memlock:
+        soft: -1
+        hard: -1
+    healthcheck:
+      test: ["CMD", "wget", "-O-", "http://127.0.0.1:9308"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - affine
+
   smtp-relay:
     image: ghcr.io/dmitaj/microsoft-365-smtp-relay:latest
     restart: unless-stopped
@@ -106,7 +127,8 @@ services:
       REDIS_SERVER_HOST: redis
       DATABASE_URL: "${DATABASE_URL}"
       DEPLOYMENT_TYPE: selfhosted
-      AFFINE_INDEXER_ENABLED: "false"
+      AFFINE_INDEXER_ENABLED: "true"
+      AFFINE_INDEXER_SEARCH_ENDPOINT: "http://indexer:9308"
     volumes:
       - affine_storage:/root/.affine/storage
       - affine_config:/root/.affine/config
@@ -114,6 +136,8 @@ services:
       affine_config:
         condition: service_completed_successfully
       redis:
+        condition: service_healthy
+      indexer:
         condition: service_healthy
     networks:
       - affine
@@ -128,7 +152,8 @@ services:
       DATABASE_URL: "${DATABASE_URL}"
       DEPLOYMENT_TYPE: selfhosted
       AFFINE_BACKEND_RUNTIME_CONFIG_PATH: /root/.affine/config/config.json
-      AFFINE_INDEXER_ENABLED: "false"
+      AFFINE_INDEXER_ENABLED: "true"
+      AFFINE_INDEXER_SEARCH_ENDPOINT: "http://indexer:9308"
       MAILER_HOST: smtp-relay
       MAILER_PORT: "25"
       MAILER_SENDER: "${SMTP_SEND_FROM}"
@@ -140,6 +165,8 @@ services:
       affine_config:
         condition: service_completed_successfully
       redis:
+        condition: service_healthy
+      indexer:
         condition: service_healthy
       smtp-relay:
         condition: service_healthy
@@ -179,6 +206,8 @@ volumes:
     name: affine_config
   affine_redis:
     name: affine_redis
+  affine_manticore:
+    name: affine_manticore
   affine_smtp_relay_logs:
     name: affine_smtp_relay_logs
 
