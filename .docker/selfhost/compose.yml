@@ -80,9 +80,6 @@ services:
       nofile:
         soft: 65535
         hard: 65535
-      memlock:
-        soft: -1
-        hard: -1
     healthcheck:
       test: ["CMD", "wget", "-O-", "http://127.0.0.1:9308"]
       interval: 10s
